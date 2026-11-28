@@ -1,6 +1,7 @@
 package com.powerbutton.pro
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -78,6 +79,24 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("snap_edge", checked).apply() }
         }
         root.addView(snap)
+        val showAfterWake = android.widget.CheckBox(this).apply {
+            text = "Показывать кнопку после включения экрана"
+            isChecked = prefs.getBoolean("show_after_wake", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("show_after_wake", checked).apply()
+            }
+        }
+        root.addView(showAfterWake)
+        action("Настроить двойное касание для пробуждения") {
+            AlertDialog.Builder(this)
+                .setTitle("Двойное касание экрана")
+                .setMessage("Если HONOR 10 поддерживает эту функцию, найдите в системных настройках пункт «Двойное касание для включения экрана» или «Пробуждение экрана». Обычно он находится в разделе специальных возможностей или управления движениями. Само пробуждение выполняет прошивка телефона, а Power Button PRO покажет кнопку после включения дисплея.")
+                .setPositiveButton("Открыть настройки") { _, _ ->
+                    try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
+                }
+                .setNegativeButton("Закрыть", null)
+                .show()
+        }
 
         action("Применить настройки") { refreshService() }
         action("Скрыть кнопку на 30 секунд") {
