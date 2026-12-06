@@ -99,6 +99,48 @@ class MainActivity : Activity() {
         action("Запустить датчики пробуждения") { refreshWakeService() }
         action("Остановить датчики пробуждения") { stopService(Intent(this, SensorWakeService::class.java)) }
 
+        heading("Голосовое пробуждение")
+        val voiceWake = android.widget.CheckBox(this).apply {
+            text = "Голосовая команда «Джек»"
+            isChecked = prefs.getBoolean("voice_wake", false)
+            setOnCheckedChangeListener { _, checked ->
+                if (checked) {
+                    if (Build.VERSION.SDK_INT >= 23 &&
+                        checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        prefs.edit().putBoolean("voice_wake", false).apply()
+                        isChecked = false
+                        requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
+                    } else {
+                        prefs.edit().putBoolean("voice_wake", true).apply()
+                        startVoiceWakeService()
+                    }
+                } else {
+                    prefs.edit().putBoolean("voice_wake", false).apply()
+                    stopService(Intent(this@MainActivity, VoiceWakeService::class.java))
+                }
+            }
+        }
+        root.addView(voiceWake)
+        root.addView(TextView(this).apply {
+            text = "Голосовой режим использует микрофон и постоянное распознавание речи. На EMUI 12 работа при выключенном экране зависит от ограничений системы и энергосбережения."
+            textSize = 13f
+        })
+        action("Запустить голосовое пробуждение «Джек»") {
+            if (Build.VERSION.SDK_INT >= 23 &&
+                checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
+            } else {
+                prefs.edit().putBoolean("voice_wake", true).apply()
+                voiceWake.isChecked = true
+                startVoiceWakeService()
+            }
+        }
+        action("Остановить голосовое пробуждение") {
+            prefs.edit().putBoolean("voice_wake", false).apply()
+            voiceWake.isChecked = false
+            stopService(Intent(this, VoiceWakeService::class.java))
+        }
+
         heading("Дополнительные функции")
         val vibration = android.widget.CheckBox(this).apply {
             text = "Вибрация при нажатии"; isChecked = prefs.getBoolean("vibration", true)
@@ -145,6 +187,21 @@ class MainActivity : Activity() {
         refreshWakeService()
     }
 
+    private fun startVoiceWakeService() {
+        val i = Intent(this, VoiceWakeService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_AUDIO && grantResults.isNotEmpty() &&
+            grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("voice_wake", true).apply()
+            startVoiceWakeService()
+            recreate()
+        }
+    }
+
     private fun refreshWakeService() {
         if (!prefs.getBoolean("lift_wake", true)) {
             stopService(Intent(this, SensorWakeService::class.java))
@@ -153,6 +210,8 @@ class MainActivity : Activity() {
         val i = Intent(this, SensorWakeService::class.java)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
     }
+
+    companion object { private const val REQUEST_AUDIO = 701 }
 
     private fun refreshService() {
         if (!Settings.canDrawOverlays(this)) {
