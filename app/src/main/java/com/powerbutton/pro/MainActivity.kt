@@ -68,6 +68,37 @@ class MainActivity : Activity() {
             }
         }
 
+
+        heading("Автоматическое пробуждение")
+        val liftWake = android.widget.CheckBox(this).apply {
+            text = "Включать экран при поднятии телефона"
+            isChecked = prefs.getBoolean("lift_wake", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("lift_wake", checked).apply()
+                refreshWakeService()
+            }
+        }
+        root.addView(liftWake)
+        val pocketGuard = android.widget.CheckBox(this).apply {
+            text = "Защита от случайного включения в кармане"
+            isChecked = prefs.getBoolean("pocket_guard", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("pocket_guard", checked).apply()
+            }
+        }
+        root.addView(pocketGuard)
+        val volumeWake = android.widget.CheckBox(this).apply {
+            text = "Кнопка уменьшения громкости — пробуждение экрана"
+            isChecked = prefs.getBoolean("volume_down_wake", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("volume_down_wake", checked).apply()
+            }
+        }
+        root.addView(volumeWake)
+        seek("Чувствительность движения", "motion_sensitivity", 10, 50, 24, " (чем выше, тем менее чувствительно)")
+        action("Запустить датчики пробуждения") { refreshWakeService() }
+        action("Остановить датчики пробуждения") { stopService(Intent(this, SensorWakeService::class.java)) }
+
         heading("Дополнительные функции")
         val vibration = android.widget.CheckBox(this).apply {
             text = "Вибрация при нажатии"; isChecked = prefs.getBoolean("vibration", true)
@@ -121,6 +152,16 @@ class MainActivity : Activity() {
         }
         action("Остановить плавающую кнопку") { stopService(Intent(this, FloatingButtonService::class.java)) }
         setContentView(scroll)
+        refreshWakeService()
+    }
+
+    private fun refreshWakeService() {
+        if (!prefs.getBoolean("lift_wake", true)) {
+            stopService(Intent(this, SensorWakeService::class.java))
+            return
+        }
+        val i = Intent(this, SensorWakeService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
     }
 
     private fun refreshService() {
