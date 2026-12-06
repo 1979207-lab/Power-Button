@@ -74,6 +74,7 @@ class SensorWakeService : Service(), SensorEventListener {
             if (nearNow && !pocketNear) pocketNearSince = now
             if (!nearNow) pocketNearSince = 0L
             pocketNear = nearNow
+            VoicePocketState.isNear = nearNow
             return
         }
 
