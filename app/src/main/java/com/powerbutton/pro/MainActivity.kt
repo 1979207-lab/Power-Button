@@ -84,6 +84,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("pocket_guard", true)
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean("pocket_guard", checked).apply()
+                refreshWakeService()
             }
         }
         root.addView(pocketGuard)
@@ -203,7 +204,7 @@ class MainActivity : Activity() {
     }
 
     private fun refreshWakeService() {
-        if (!prefs.getBoolean("lift_wake", true)) {
+        if (!prefs.getBoolean("lift_wake", true) && !prefs.getBoolean("pocket_guard", true)) {
             stopService(Intent(this, SensorWakeService::class.java))
             return
         }
