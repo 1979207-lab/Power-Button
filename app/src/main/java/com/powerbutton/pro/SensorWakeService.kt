@@ -6,6 +6,10 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.app.admin.DevicePolicyManager
+import android.content.ComponentName
+import android.os.Handler
+import android.os.Looper
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
@@ -26,6 +30,15 @@ class SensorWakeService : Service(), SensorEventListener {
     private var gravityReady = false
     private var wasFlat = false
     private var lastWakeAt = 0L
+    private val handler = Handler(Looper.getMainLooper())
+    private val pocketLockTask = Runnable {
+        val power = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val admin = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
+        val component = ComponentName(this, LockAdminReceiver::class.java)
+        if (prefs.getBoolean("pocket_guard", true) && pocketNear && power.isInteractive && admin.isAdminActive(component)) {
+            try { admin.lockNow() } catch (_: SecurityException) {}
+        }
+    }
     private val prefs by lazy { getSharedPreferences("button_settings", Context.MODE_PRIVATE) }
 
     override fun onCreate() {
@@ -57,6 +70,10 @@ class SensorWakeService : Service(), SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         if (event.sensor.type == Sensor.TYPE_PROXIMITY) {
             pocketNear = (event.values.firstOrNull() ?: event.sensor.maximumRange) < event.sensor.maximumRange
+            handler.removeCallbacks(pocketLockTask)
+            if (pocketNear && prefs.getBoolean("pocket_guard", true)) {
+                handler.postDelayed(pocketLockTask, 800L)
+            }
             return
         }
         if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
@@ -93,6 +110,7 @@ class SensorWakeService : Service(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
     override fun onDestroy() {
+        handler.removeCallbacks(pocketLockTask)
         if (::sensorManager.isInitialized) sensorManager.unregisterListener(this)
         super.onDestroy()
     }
