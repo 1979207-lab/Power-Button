@@ -10,7 +10,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val prefs = context.getSharedPreferences("button_settings", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("lift_wake", true)) {
+        if (prefs.getBoolean("lift_wake", true) || prefs.getBoolean("pocket_guard", true)) {
             val wake = Intent(context, SensorWakeService::class.java)
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(wake) else context.startService(wake)
         }
