@@ -46,7 +46,7 @@ class SensorWakeService : Service(), SensorEventListener {
         startWakeNotification()
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as SensorManager
         sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
         sensorManager.getDefaultSensor(Sensor.TYPE_PROXIMITY)?.let {
             sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
@@ -97,12 +97,10 @@ class SensorWakeService : Service(), SensorEventListener {
         val pocketBlocks = prefs.getBoolean("pocket_guard", true) && pocketNear
         val threshold = prefs.getInt("motion_sensitivity", 24) / 10f
         if (!power.isInteractive && prefs.getBoolean("lift_wake", true) &&
-            prefs.getBoolean("pocket_guard", true).not().or(!pocketNear) &&
-            wasFlat && upright && impulse >= threshold && now - lastWakeAt > 2500L) {
-            if (!pocketBlocks) {
-                lastWakeAt = now
-                wakeScreen(this)
-            }
+            !pocketBlocks && wasFlat && upright && impulse >= threshold &&
+            now - lastWakeAt > 2500L) {
+            lastWakeAt = now
+            wakeScreen(this)
         }
         wasFlat = flat
     }
